@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>分类背单词</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="单词分组">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">W</div>
+          <div>
+            <h1>分类背单词</h1>
+            <p id="libraryMeta">正在载入词库</p>
+          </div>
+        </div>
+
+        <label class="search-box">
+          <span>搜索</span>
+          <input id="groupSearch" type="search" placeholder="单词、释义或组号" autocomplete="off" />
+        </label>
+
+        <div class="progress-panel">
+          <div>
+            <span class="muted">总进度</span>
+            <strong id="overallProgress">0%</strong>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <span id="overallBar"></span>
+          </div>
+        </div>
+
+        <nav id="groupList" class="group-list"></nav>
+      </aside>
+
+      <main class="study-area">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="currentGroupIndex">第 1 组</p>
+            <h2 id="groupTitle">选择一个分组开始</h2>
+          </div>
+          <div class="top-actions">
+            <button id="shuffleBtn" type="button" class="icon-button" title="打乱本组顺序">⤨</button>
+            <button id="resetGroupBtn" type="button" class="ghost-button">重置本组</button>
+          </div>
+        </header>
+
+        <section class="mode-tabs" aria-label="学习模式">
+          <button class="tab active" type="button" data-mode="cards">背诵</button>
+          <button class="tab" type="button" data-mode="quiz">测验</button>
+          <button class="tab" type="button" data-mode="overview">总览</button>
+        </section>
+
+        <section id="cardsMode" class="mode active">
+          <div class="study-layout">
+            <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="点击翻面">
+              <div class="card-face card-front">
+                <span class="card-label">单词</span>
+                <strong id="cardWord">word</strong>
+                <small>点击卡片查看释义</small>
+              </div>
+              <div class="card-face card-back">
+                <span class="card-label">释义</span>
+                <strong id="cardMeaning">meaning</strong>
+                <small id="cardRaw">word meaning</small>
+              </div>
+            </div>
+
+            <div class="controls-panel">
+              <div class="counter">
+                <span id="cardCounter">1 / 1</span>
+                <div class="progress-track" aria-hidden="true">
+                  <span id="groupBar"></span>
+                </div>
+              </div>
+              <div class="control-grid">
+                <button id="prevBtn" type="button" class="ghost-button">上一个</button>
+                <button id="flipBtn" type="button" class="primary-button">翻面</button>
+                <button id="nextBtn" type="button" class="ghost-button">下一个</button>
+              </div>
+              <div class="memory-actions">
+                <button id="unknownBtn" type="button" class="danger-button">还不熟</button>
+                <button id="knownBtn" type="button" class="success-button">已记住</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="quizMode" class="mode">
+          <div class="quiz-panel">
+            <div class="quiz-question">
+              <span class="card-label">选择释义</span>
+              <strong id="quizWord">word</strong>
+            </div>
+            <div id="quizOptions" class="quiz-options"></div>
+            <p id="quizFeedback" class="quiz-feedback" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section id="overviewMode" class="mode">
+          <div class="word-table-wrap">
+            <table class="word-table">
+              <thead>
+                <tr>
+                  <th>单词</th>
+                  <th>释义</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="wordTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./words.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
