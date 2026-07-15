@@ -23,6 +23,7 @@
 
 body {
   margin: 0;
+  overflow: hidden;
   min-height: 100vh;
   background:
     radial-gradient(circle at top left, rgba(23, 107, 88, 0.14), transparent 32rem),
@@ -43,15 +44,18 @@ button {
 .app-shell {
   display: grid;
   grid-template-columns: minmax(280px, 360px) 1fr;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  min-height: 100vh;
+  min-height: 0;
   padding: 24px;
+  overflow: hidden;
   border-right: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(18px);
@@ -156,6 +160,7 @@ h1 {
   display: grid;
   gap: 8px;
   overflow: auto;
+  overscroll-behavior: contain;
   padding-right: 4px;
 }
 
@@ -204,6 +209,10 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 28px;
 }
 
@@ -490,14 +499,26 @@ h1 {
 }
 
 @media (max-width: 920px) {
+  body {
+    overflow: auto;
+  }
+
   .app-shell {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .sidebar {
     min-height: auto;
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .study-area {
+    overflow: visible;
   }
 
   .group-list {
