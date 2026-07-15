@@ -233,6 +233,7 @@ h1 {
 .memory-actions,
 .mode-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -326,6 +327,14 @@ h1 {
   max-width: 70ch;
   color: var(--muted);
   font-size: 15px;
+  text-align: center;
+}
+
+.card-example {
+  max-width: 62ch;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
   text-align: center;
 }
 

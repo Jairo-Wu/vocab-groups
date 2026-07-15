@@ -1,5 +1,7 @@
 const groups = window.WORD_GROUPS || [];
-const storageKey = "classified-vocab-progress-v1";
+const hasExamples = groups.some((group) => group.words.some((word) => word.example));
+const storageKey = "classified-vocab-progress-v2";
+const legacyStorageKey = "classified-vocab-progress-v1";
 
 let state = {
   groupId: groups[0]?.id || 1,
@@ -21,6 +23,8 @@ const els = {
   currentGroupIndex: document.querySelector("#currentGroupIndex"),
   groupTitle: document.querySelector("#groupTitle"),
   shuffleBtn: document.querySelector("#shuffleBtn"),
+  copySyncBtn: document.querySelector("#copySyncBtn"),
+  importSyncBtn: document.querySelector("#importSyncBtn"),
   resetGroupBtn: document.querySelector("#resetGroupBtn"),
   tabs: document.querySelectorAll(".tab"),
   modes: {
@@ -31,6 +35,7 @@ const els = {
   flashcard: document.querySelector("#flashcard"),
   cardWord: document.querySelector("#cardWord"),
   cardMeaning: document.querySelector("#cardMeaning"),
+  cardExample: document.querySelector("#cardExample"),
   cardRaw: document.querySelector("#cardRaw"),
   cardCounter: document.querySelector("#cardCounter"),
   groupBar: document.querySelector("#groupBar"),
@@ -42,19 +47,49 @@ const els = {
   quizWord: document.querySelector("#quizWord"),
   quizOptions: document.querySelector("#quizOptions"),
   quizFeedback: document.querySelector("#quizFeedback"),
+  exampleHeader: document.querySelector("#exampleHeader"),
   wordTable: document.querySelector("#wordTable"),
 };
 
 function loadProgress() {
   try {
-    return JSON.parse(localStorage.getItem(storageKey)) || {};
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved?.knownWords) return saved;
   } catch {
-    return {};
+    // Fall through to legacy migration.
   }
+
+  const migrated = migrateLegacyProgress();
+  saveProgressValue(migrated);
+  return migrated;
 }
 
 function saveProgress() {
-  localStorage.setItem(storageKey, JSON.stringify(state.progress));
+  saveProgressValue(state.progress);
+}
+
+function saveProgressValue(progress) {
+  localStorage.setItem(storageKey, JSON.stringify(normalizeProgress(progress)));
+}
+
+function normalizeProgress(progress) {
+  return {
+    knownWords: Array.from(new Set(progress?.knownWords || [])).sort(),
+  };
+}
+
+function migrateLegacyProgress() {
+  try {
+    const legacy = JSON.parse(localStorage.getItem(legacyStorageKey)) || {};
+    const knownWords = Object.values(legacy)
+      .flat()
+      .map((key) => String(key).split(":")[1])
+      .filter(Boolean)
+      .map((word) => word.toLowerCase());
+    return normalizeProgress({ knownWords });
+  } catch {
+    return { knownWords: [] };
+  }
 }
 
 function currentGroup() {
@@ -75,39 +110,45 @@ function currentWord() {
 }
 
 function wordKey(group, word) {
-  return `${group.id}:${word.word}:${word.meaning}`;
+  return word.word.toLowerCase();
 }
 
-function knownSet(group) {
-  return new Set(state.progress[group.id] || []);
+function knownSet() {
+  return new Set(state.progress.knownWords || []);
 }
 
 function isKnown(group, word) {
-  return knownSet(group).has(wordKey(group, word));
+  return knownSet().has(wordKey(group, word));
 }
 
 function setKnown(word, known, shouldRender = true) {
   const group = currentGroup();
-  const set = knownSet(group);
+  const set = knownSet();
   const key = wordKey(group, word);
   if (known) {
     set.add(key);
   } else {
     set.delete(key);
   }
-  state.progress[group.id] = Array.from(set);
+  state.progress.knownWords = Array.from(set).sort();
   saveProgress();
   if (shouldRender) render();
 }
 
 function percentForGroup(group) {
   if (!group?.words.length) return 0;
-  return Math.round((knownSet(group).size / group.words.length) * 100);
+  const set = knownSet();
+  const known = group.words.filter((word) => set.has(wordKey(group, word))).length;
+  return Math.round((known / group.words.length) * 100);
 }
 
 function overallPercent() {
   const total = groups.reduce((sum, group) => sum + group.words.length, 0);
-  const known = groups.reduce((sum, group) => sum + knownSet(group).size, 0);
+  const set = knownSet();
+  const known = groups.reduce(
+    (sum, group) => sum + group.words.filter((word) => set.has(wordKey(group, word))).length,
+    0,
+  );
   return total ? Math.round((known / total) * 100) : 0;
 }
 
@@ -145,6 +186,8 @@ function renderCards() {
   els.groupTitle.textContent = group.title.replace(/^第 \d+ 组：/, "");
   els.cardWord.textContent = word.word;
   els.cardMeaning.textContent = word.meaning || "暂无释义";
+  els.cardExample.hidden = !word.example;
+  els.cardExample.textContent = word.example || "";
   els.cardRaw.textContent = word.raw;
   els.cardCounter.textContent = `${state.cardIndex + 1} / ${order.length}`;
   els.groupBar.style.width = `${percentForGroup(group)}%`;
@@ -167,13 +210,16 @@ function renderQuiz() {
 
 function renderOverview() {
   const group = currentGroup();
+  els.exampleHeader.hidden = !hasExamples;
   els.wordTable.innerHTML = group.words
     .map((word) => {
       const known = isKnown(group, word);
+      const exampleCell = hasExamples ? `<td>${escapeHtml(word.example || "")}</td>` : "";
       return `
         <tr>
           <td><strong>${escapeHtml(word.word)}</strong></td>
           <td>${escapeHtml(word.meaning || "暂无释义")}</td>
+          ${exampleCell}
           <td><span class="status-pill${known ? " known" : ""}">${known ? "已记住" : "练习中"}</span></td>
         </tr>
       `;
@@ -236,12 +282,53 @@ function shuffleGroup() {
 
 function resetGroup() {
   const group = currentGroup();
-  state.progress[group.id] = [];
+  const set = knownSet();
+  group.words.forEach((word) => set.delete(wordKey(group, word)));
+  state.progress.knownWords = Array.from(set).sort();
   state.cardIndex = 0;
   state.flipped = false;
   state.quizAnswer = null;
   saveProgress();
   render();
+}
+
+async function copySyncCode() {
+  const code = encodeSyncPayload();
+  try {
+    await navigator.clipboard.writeText(code);
+    window.alert("同步码已复制。到另一台设备打开网站后点击“导入同步码”即可恢复已记住标记。");
+  } catch {
+    window.prompt("复制下面的同步码：", code);
+  }
+}
+
+function importSyncCode() {
+  const code = window.prompt("粘贴同步码：");
+  if (!code) return;
+  try {
+    const imported = decodeSyncPayload(code.trim());
+    const merged = new Set([...knownSet(), ...imported.knownWords]);
+    state.progress.knownWords = Array.from(merged).sort();
+    saveProgress();
+    render();
+    window.alert("同步码已导入，已和本机进度合并。");
+  } catch {
+    window.alert("同步码无法识别，请确认复制完整。");
+  }
+}
+
+function encodeSyncPayload() {
+  const payload = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    knownWords: normalizeProgress(state.progress).knownWords,
+  };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+
+function decodeSyncPayload(code) {
+  const payload = JSON.parse(decodeURIComponent(escape(atob(code))));
+  return normalizeProgress(payload);
 }
 
 function shuffle(items) {
@@ -297,6 +384,8 @@ els.flipBtn.addEventListener("click", () => {
 els.knownBtn.addEventListener("click", () => setKnown(currentWord(), true));
 els.unknownBtn.addEventListener("click", () => setKnown(currentWord(), false));
 els.shuffleBtn.addEventListener("click", shuffleGroup);
+els.copySyncBtn.addEventListener("click", copySyncCode);
+els.importSyncBtn.addEventListener("click", importSyncCode);
 els.resetGroupBtn.addEventListener("click", resetGroup);
 
 els.tabs.forEach((tab) => {

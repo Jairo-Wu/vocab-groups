@@ -43,6 +43,8 @@
           </div>
           <div class="top-actions">
             <button id="shuffleBtn" type="button" class="icon-button" title="打乱本组顺序">⤨</button>
+            <button id="copySyncBtn" type="button" class="ghost-button">复制同步码</button>
+            <button id="importSyncBtn" type="button" class="ghost-button">导入同步码</button>
             <button id="resetGroupBtn" type="button" class="ghost-button">重置本组</button>
           </div>
         </header>
@@ -64,6 +66,7 @@
               <div class="card-face card-back">
                 <span class="card-label">释义</span>
                 <strong id="cardMeaning">meaning</strong>
+                <p id="cardExample" class="card-example">Example sentence.</p>
                 <small id="cardRaw">word meaning</small>
               </div>
             </div>
@@ -106,6 +109,7 @@
                 <tr>
                   <th>单词</th>
                   <th>释义</th>
+                  <th id="exampleHeader">例句</th>
                   <th>状态</th>
                 </tr>
               </thead>
